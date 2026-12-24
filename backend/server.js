@@ -48,9 +48,12 @@ const verifyToken = (req, res, next) => {
   }
 };
 
-// Simple health-check route so opening the backend URL in a browser works
+// Simple health-check route so opening the backend URL in a browser shows status
 app.get("/", (req, res) => {
-  res.json({ message: "Jobby backend is running!" });
+  res.json({
+    message: "Jobby backend is running!",
+    database: db ? "connected" : "disconnected",
+  });
 });
 
 // REGISTER API
@@ -238,15 +241,15 @@ const startServer = async () => {
     if (!process.env.MY_SQL_URL) {
       console.log("MY_SQL_URL is missing in environment variables");
     } else {
-      db = mysql.createPool({
+      const pool = mysql.createPool({
         uri: process.env.MY_SQL_URL,
         waitForConnections: true,
         connectionLimit: 10,
         queueLimit: 0,
       });
 
-      // Make sure tables exist
-      await db.query(`
+      // Test connection and make sure tables exist before marking DB as connected
+      await pool.query(`
         CREATE TABLE IF NOT EXISTS users (
           id INT AUTO_INCREMENT PRIMARY KEY,
           username VARCHAR(255) UNIQUE NOT NULL,
@@ -254,7 +257,7 @@ const startServer = async () => {
         )
       `);
 
-      await db.query(`
+      await pool.query(`
         CREATE TABLE IF NOT EXISTS jobs (
           id VARCHAR(255) PRIMARY KEY,
           title VARCHAR(255),
@@ -268,10 +271,12 @@ const startServer = async () => {
         )
       `);
 
+      db = pool;
       console.log("Database connected");
     }
   } catch (err) {
-    console.error("DB connection failed:", err.message);
+    db = null;
+    console.error("DB connection failed:", err.code || err.message);
   }
 
   const port = process.env.PORT || 3000;
