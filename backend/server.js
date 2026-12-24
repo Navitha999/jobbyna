@@ -3,8 +3,6 @@ const path = require("path");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
-const sqlite3 = require("sqlite3");
-const { open } = require("sqlite");
 require("dotenv").config();
 
 const jobsData = require("./jobsData");
@@ -258,6 +256,9 @@ app.get("/jobs/:id", verifyToken, async (req, res) => {
 
 // Create SQLite tables and add sample jobs if the jobs table is empty
 const setupDatabase = async () => {
+  const sqlite3 = require("sqlite3");
+  const { open } = require("sqlite");
+
   db = await open({
     filename: dbPath,
     driver: sqlite3.Database,
