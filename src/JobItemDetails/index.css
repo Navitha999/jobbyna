@@ -1,19 +1,39 @@
 .job-item-details-container {
   background-color: #000000;
   min-height: 100vh;
-  padding: 40px 10%;
   color: #ffffff;
-  font-family: 'Roboto', sans-serif;
+  font-family: "Roboto", sans-serif;
 }
 
-.loader-container {
+.job-details-content {
+  padding: 40px 10%;
+}
+
+.loader-container,
+.error-container {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  height: 50vh;
+  min-height: 50vh;
+  gap: 16px;
+  padding: 20px;
+  text-align: center;
 }
 
-.job-card {
+.error-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.back-link {
+  color: #6366f1;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.job-item-details-container .job-card {
   background-color: #272727;
   border-radius: 12px;
   padding: 30px;
@@ -21,80 +41,87 @@
 }
 
 /* Header */
-.logo-title-container {
+.job-item-details-container .logo-title-container {
   display: flex;
   align-items: center;
   margin-bottom: 20px;
 }
 
-.company-logo {
+.job-item-details-container .company-logo {
   width: 50px;
   height: 50px;
+  object-fit: contain;
   margin-right: 15px;
 }
 
-.job-title {
+.job-item-details-container .job-title {
   font-size: 22px;
   margin: 0;
 }
 
-.rating-container {
+.job-item-details-container .rating-container {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-top: 5px;
 }
 
-.star-icon {
+.job-item-details-container .rating-text {
+  margin: 0;
+}
+
+.job-item-details-container .star-icon {
   color: #fbbf24;
 }
 
 /* Location/Package Bar */
-.location-package-container {
+.job-item-details-container .location-package-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.location-type {
+.job-item-details-container .location-type {
   display: flex;
   gap: 20px;
 }
 
-.icon-item {
+.job-item-details-container .icon-item {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.icon {
+.job-item-details-container .icon {
   font-size: 18px;
 }
 
-.package-text {
+.job-item-details-container .package-text {
   font-weight: 500;
   font-size: 18px;
 }
 
-.separator {
+.job-item-details-container .separator {
   border: 1px solid #475569;
   margin: 20px 0;
 }
 
 /* Description & Visit Link */
-.description-header {
+.job-item-details-container .description-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 15px;
 }
 
-.section-heading {
+.job-item-details-container .section-heading {
   font-size: 20px;
   font-weight: 500;
 }
 
-.visit-link {
+.job-item-details-container .visit-link {
   color: #6366f1;
   text-decoration: none;
   font-weight: bold;
@@ -104,14 +131,14 @@
   gap: 5px;
 }
 
-.description-text {
+.job-item-details-container .description-text {
   line-height: 1.6;
   color: #f1f5f9;
   font-size: 15px;
 }
 
 /* Skills Grid */
-.skills-list {
+.job-item-details-container .skills-list {
   padding: 0;
   list-style-type: none;
   display: flex;
@@ -121,24 +148,24 @@
   margin-bottom: 40px;
 }
 
-.skill-item {
+.job-item-details-container .skill-item {
   display: flex;
   align-items: center;
-  width: 28%; /* Creates roughly 3 columns */
+  width: 28%;
 }
 
-.skill-image {
+.job-item-details-container .skill-image {
   width: 40px;
   height: 40px;
   margin-right: 12px;
 }
 
-.skill-name {
+.job-item-details-container .skill-name {
   font-weight: 500;
 }
 
 /* Life at Company */
-.life-at-company-container {
+.job-item-details-container .life-at-company-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -146,27 +173,33 @@
   margin-top: 20px;
 }
 
-.life-description {
+.job-item-details-container .life-description {
   flex: 1;
   line-height: 1.6;
   color: #f1f5f9;
 }
 
-.life-image {
+.job-item-details-container .life-image {
   width: 35%;
   border-radius: 8px;
 }
 
 /* Responsive */
 @media screen and (max-width: 768px) {
-  .life-at-company-container {
+  .job-details-content {
+    padding: 20px;
+  }
+
+  .job-item-details-container .life-at-company-container {
     flex-direction: column;
   }
-  .life-image {
+
+  .job-item-details-container .life-image {
     width: 100%;
     order: 2;
   }
-  .skill-item {
+
+  .job-item-details-container .skill-item {
     width: 45%;
   }
 }

@@ -1,22 +1,7 @@
-import React, { useState } from "react";
 import "./index.css";
 
-const EmploymentType = ({ typeFilter }) => {
-  const [selected, setSelected] = useState([]);
-
-  const handleChange = (value) => {
-    let updated;
-
-    if (selected.includes(value)) {
-      updated = selected.filter(item => item !== value);
-    } else {
-      updated = [...selected, value];
-    }
-
-    setSelected(updated);
-    typeFilter(value); // send to parent
-  };
-
+// Controlled component: selected checkboxes come from the parent (Jobs)
+const EmploymentType = ({ selectedTypes, typeFilter }) => {
   return (
     <div className="container">
       <h3>Type of Employment</h3>
@@ -25,8 +10,8 @@ const EmploymentType = ({ typeFilter }) => {
         <input
           type="checkbox"
           value="FULLTIME"
-          checked={selected.includes("FULLTIME")}
-          onChange={() => handleChange("FULLTIME")}
+          checked={selectedTypes.includes("FULLTIME")}
+          onChange={() => typeFilter("FULLTIME")}
         />
         Full Time
       </label>
@@ -35,8 +20,8 @@ const EmploymentType = ({ typeFilter }) => {
         <input
           type="checkbox"
           value="PARTTIME"
-          checked={selected.includes("PARTTIME")}
-          onChange={() => handleChange("PARTTIME")}
+          checked={selectedTypes.includes("PARTTIME")}
+          onChange={() => typeFilter("PARTTIME")}
         />
         Part Time
       </label>
@@ -45,8 +30,8 @@ const EmploymentType = ({ typeFilter }) => {
         <input
           type="checkbox"
           value="FREELANCE"
-          checked={selected.includes("FREELANCE")}
-          onChange={() => handleChange("FREELANCE")}
+          checked={selectedTypes.includes("FREELANCE")}
+          onChange={() => typeFilter("FREELANCE")}
         />
         Freelance
       </label>
@@ -55,8 +40,8 @@ const EmploymentType = ({ typeFilter }) => {
         <input
           type="checkbox"
           value="INTERNSHIP"
-          checked={selected.includes("INTERNSHIP")}
-          onChange={() => handleChange("INTERNSHIP")}
+          checked={selectedTypes.includes("INTERNSHIP")}
+          onChange={() => typeFilter("INTERNSHIP")}
         />
         Internship
       </label>

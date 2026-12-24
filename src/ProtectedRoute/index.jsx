@@ -1,10 +1,14 @@
 import { Navigate } from "react-router-dom";
-import Cookies from "js-cookie"
+import Cookies from "js-cookie";
 
 const ProtectedRoute = ({ children }) => {
-  const isAuthenticated = Cookies.get("jwt_token");
+  const token = Cookies.get("jwt_token");
 
-  return isAuthenticated ? children : <Navigate to="/login" />;
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
 };
 
 export default ProtectedRoute;

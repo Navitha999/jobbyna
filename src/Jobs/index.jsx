@@ -1,43 +1,79 @@
-import {useEffect, useState} from 'react'
-import Cookies from 'js-cookie'
-import {BsSearch} from 'react-icons/bs'
-import JobItem from '../JobItem'
-import SalaryFilter from '../SalaryFilters'
-import EmploymentType from '../EmploymentType'
-import './index.css'
-import Header from '../Header'
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Cookies from "js-cookie";
+import { BsSearch } from "react-icons/bs";
+import Header from "../Header";
+import UserProfile from "../UserProfile";
+import EmploymentType from "../EmploymentType";
+import SalaryFilter from "../SalaryFilters";
+import JobItem from "../JobItem";
+import "./index.css";
+
+const API_URL = "https://jobby-rchj.onrender.com";
 
 const Jobs = () => {
-  const [jobsList, setJobsList] = useState([])
-  const [searchInput, setSearchInput] = useState('')
-  const [salary, setSalary] = useState('')
-  const [employmentType, setEmploymentType] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
+  const navigate = useNavigate();
 
-  const token = Cookies.get('jwt_token')
+  const [jobsList, setJobsList] = useState([]);
+  const [searchInput, setSearchInput] = useState("");
+  const [salary, setSalary] = useState("");
+  const [employmentType, setEmploymentType] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
-  // ✅ API CALL
-  const getJobs = async () => {
-    setIsLoading(true)
+  const token = Cookies.get("jwt_token");
 
-    const activeTypes = employmentType.join(',')
+  // Fetch jobs from backend API using selected filters
+  const getJobs = useCallback(
+    async (searchText = "") => {
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
 
-    const url = `https://jobby-rchj.onrender.com/jobs?employment_type=${activeTypes}&minimum_package=${salary}&search=${searchInput}`
+      setIsLoading(true);
+      setHasError(false);
 
-    const options = {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      method: 'GET',
-    }
+      // URLSearchParams safely encodes spaces and special characters
+      const params = new URLSearchParams();
 
-    try {
-      const response = await fetch(url, options)
+      if (employmentType.length > 0) {
+        params.append("employment_type", employmentType.join(","));
+      }
 
-      if (response.ok) {
-        const data = await response.json()
+      if (salary) {
+        params.append("minimum_package", salary);
+      }
 
-        const updatedData = data.map(each => ({
+      if (searchText.trim() !== "") {
+        params.append("search", searchText.trim());
+      }
+
+      const url = `${API_URL}/jobs?${params.toString()}`;
+
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        // If token is invalid or expired, logout and go back to Login
+        if (response.status === 401) {
+          Cookies.remove("jwt_token");
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        if (!response.ok) {
+          setHasError(true);
+          return;
+        }
+
+        const data = await response.json();
+
+        const updatedData = data.map((each) => ({
           id: each.id,
           title: each.title,
           location: each.location,
@@ -46,78 +82,111 @@ const Jobs = () => {
           rating: each.rating,
           companyLogoUrl: each.company_logo_url,
           jobDescription: each.job_description,
-        }))
-        console.log(updatedData)
-        setJobsList(updatedData)
-      } else {
-        console.error('Failed to fetch jobs')
+        }));
+
+        setJobsList(updatedData);
+      } catch (error) {
+        console.error("Failed to fetch jobs:", error);
+        setHasError(true);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error(error)
-    }
+    },
+    [token, salary, employmentType, navigate]
+  );
 
-    setIsLoading(false)
-  }
-
-  // ✅ FETCH WHEN FILTERS CHANGE
+  // Re-fetch jobs whenever salary or employment type filter changes
   useEffect(() => {
-    if (token) {
-      getJobs()
+    getJobs(searchInput);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getJobs]);
+
+  // Search button click and Enter key
+  const onClickSearch = () => getJobs(searchInput);
+
+  const onKeyDownSearch = (event) => {
+    if (event.key === "Enter") {
+      getJobs(searchInput);
     }
-  }, [token, salary, employmentType])
+  };
 
-  // ✅ SEARCH
-  const onClickSearch = () => getJobs()
+  // Filter handlers
+  const filterBySalary = (value) => setSalary(value);
 
-  const onKeyDownSearch = event => {
-    if (event.key === 'Enter') {
-      getJobs()
-    }
-  }
-
-  // ✅ FILTER HANDLERS
-  const filterBySalary = value => setSalary(value)
-
-  const typeFilter = value => {
-    setEmploymentType(prev =>
+  const typeFilter = (value) => {
+    setEmploymentType((prev) =>
       prev.includes(value)
-        ? prev.filter(item => item !== value)
+        ? prev.filter((item) => item !== value)
         : [...prev, value]
-    )
-  }
+    );
+  };
+
+  const renderJobsSection = () => {
+    if (isLoading) {
+      return <p className="loading">Loading...</p>;
+    }
+
+    if (hasError) {
+      return (
+        <div className="no-jobs-view">
+          <h1>Something Went Wrong</h1>
+          <p>We could not load jobs right now. Please try again.</p>
+          <button
+            type="button"
+            className="retry-button"
+            onClick={() => getJobs(searchInput)}
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+
+    if (jobsList.length === 0) {
+      return (
+        <div className="no-jobs-view">
+          <img
+            src="https://assets.ccbp.in/frontend/react-js/no-jobs-img.png"
+            alt="no jobs"
+          />
+          <h1>No Jobs Found</h1>
+          <p>We could not find any jobs. Try other filters.</p>
+        </div>
+      );
+    }
+
+    return (
+      <ul className="jobs-list">
+        {jobsList.map((each) => (
+          <JobItem key={each.id} jobDetails={each} />
+        ))}
+      </ul>
+    );
+  };
 
   return (
     <div className="jobs-page-container">
-      <Header/>
-      <div className="jobs-content">
+      <Header />
 
+      <div className="jobs-content">
         {/* SIDEBAR */}
         <aside className="sidebar">
-          <div className="profile-card">
-            <img
-              src="https://assets.ccbp.in/frontend/react-js/male-avatar-img.png"
-              alt="profile"
-              className="profile-img"
-            />
-            <h1 className="profile-name">Rahul Attuluri</h1>
-            <p className="profile-bio">Lead Software Developer</p>
-          </div>
+          <UserProfile />
 
           <hr className="separator" />
 
-          <EmploymentType typeFilter={typeFilter} />
-
-          <hr className="separator" />
-
-          <SalaryFilter
-            filterBySalary={filterBySalary}
-            salary={salary}
+          <EmploymentType
+            selectedTypes={employmentType}
+            typeFilter={typeFilter}
           />
+
+          <hr className="separator" />
+
+          <SalaryFilter filterBySalary={filterBySalary} salary={salary} />
         </aside>
 
         {/* MAIN SECTION */}
         <main className="jobs-list-section">
-
           {/* SEARCH */}
           <div className="search-container">
             <input
@@ -125,7 +194,7 @@ const Jobs = () => {
               className="search-input"
               placeholder="Search"
               value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
+              onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={onKeyDownSearch}
             />
 
@@ -140,30 +209,11 @@ const Jobs = () => {
           </div>
 
           {/* JOB LIST */}
-          {isLoading ? (
-            <p className="loading">Loading...</p>
-          ) : (
-            <ul className="jobs-list">
-              {jobsList.length > 0 ? (
-                jobsList.map(each => (
-                  <JobItem key={each.id} jobDetails={each} />
-                ))
-              ) : (
-                <div className="no-jobs-view">
-                  <img
-                    src="https://assets.ccbp.in/frontend/react-js/no-jobs-img.png"
-                    alt="no jobs"
-                  />
-                  <h1>No Jobs Found</h1>
-                  <p>We could not find any jobs. Try other filters.</p>
-                </div>
-              )}
-            </ul>
-          )}
+          {renderJobsSection()}
         </main>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Jobs
+export default Jobs;

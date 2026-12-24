@@ -1,42 +1,53 @@
-.navbar{
-    height: 80px;
-    /* width: 100vw; */
-    background-color: rgba(25, 25, 25, 0.912);
-    display: flex;
-    flex-direction: row;
-    justify-content: space-around;
-    /* margin: 10px; */
+.navbar {
+  height: 80px;
+  background-color: rgba(25, 25, 25, 0.912);
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 32px;
 }
-.nav-items{
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    color: white;
-    
+
+.nav-items {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  color: white;
 }
-.headerLogo{
-    height: 40px;
-    width: 60px;
-    align-self: center;
+
+.headerLogo {
+  height: 40px;
+  width: auto;
+  display: block;
 }
-.logoutBtn{
-     height: 38px;
-    width: 120px;
-    border-radius: 5px;
-   background-color: rgb(79, 79, 243);
-   border: 0px;
-   color: white;
-   align-self: center;
-   margin-top: 5px;
+
+.logoutBtn {
+  height: 38px;
+  width: 110px;
+  border-radius: 5px;
+  background-color: rgb(79, 79, 243);
+  border: 0;
+  color: white;
+  cursor: pointer;
 }
-.para{
-    margin-right: 7px;
+
+.jobs-nav {
+  text-decoration: none;
+  color: white;
+  font-family: "Roboto", sans-serif;
 }
-.jobs-nav
-{
-    text-decoration: none;
-    color: white;
-    margin-right: 10px;
-    font-family: "Roboto", sans-serif;
+
+.jobs-nav p {
+  margin: 0;
+}
+
+@media screen and (max-width: 768px) {
+  .navbar {
+    padding: 0 16px;
+  }
+
+  .logoutBtn {
+    width: 85px;
+  }
 }

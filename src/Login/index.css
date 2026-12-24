@@ -1,71 +1,91 @@
+.loginBtn {
+  height: 38px;
+  width: 120px;
+  border-radius: 5px;
+  background-color: rgb(79, 79, 243);
+  border: 0;
+  color: white;
+  align-self: center;
+  margin-top: 8px;
+  cursor: pointer;
+}
 
+.registerBtn {
+  height: 38px;
+  width: 120px;
+  border-radius: 5px;
+  background-color: rgb(34, 139, 34);
+  border: 0;
+  color: white;
+  align-self: center;
+  margin-top: 10px;
+  cursor: pointer;
+}
 
-.loginBtn{
-    height: 38px;
-    width: 120px;
-    border-radius: 5px;
-   background-color: rgb(79, 79, 243);
-   border: 0px;
-   color: white;
-   align-self: center;
-   margin-top: 5px;
+.loginBtn:disabled,
+.registerBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
-.registerBtn{
-    height: 38px;
-    width: 120px;
-    border-radius: 5px;
-   background-color: rgb(34, 139, 34);
-   border: 0px;
-   color: white;
-   align-self: center;
-   margin-top: 10px;
-}
-.loginImage{
-    height: 80px;
-    width: 200px;
-    align-self: center;
-    margin-bottom: 10px;
-}
-.userText{
-    text-align: start;
-    color: white;
-}
-.loginBackGround{
-    background-color: black;
-    height: 100vh;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
 
+.loginImage {
+  height: 80px;
+  width: 200px;
+  object-fit: contain;
+  align-self: center;
+  margin-bottom: 16px;
 }
-.formBackGround{
-    background-color: rgba(108, 107, 107, 0.229);
-    height: 40vh;
-    width: 30vw;
-    border-radius: 5px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 30px;
-  
+
+.userText {
+  text-align: start;
+  color: white;
+  font-size: 13px;
+  margin-bottom: 4px;
 }
-.loginInput{
-    background-color: rgba(108, 107, 107, 0.229);
-    height: 25px;
-    border: 1px solid grey;
-    border-radius: 3px;
-    margin-bottom: 10px;
-    color: white;
+
+.loginBackGround {
+  background-color: black;
+  min-height: 100vh;
+  width: 100%;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
-.errorMsg{
-    color: red;
-    font-size: 14px;
-    margin-top: 10px;
+
+.formBackGround {
+  background-color: rgba(108, 107, 107, 0.229);
+  width: 100%;
+  max-width: 400px;
+  min-height: 340px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px;
 }
-.successMsg{
-    color: green;
-    font-size: 14px;
-    margin-top: 10px;
+
+.loginInput {
+  background-color: rgba(108, 107, 107, 0.229);
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid grey;
+  border-radius: 4px;
+  margin-bottom: 14px;
+  color: white;
+}
+
+.errorMsg {
+  color: #f87171;
+  font-size: 14px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.successMsg {
+  color: #4ade80;
+  font-size: 14px;
+  margin-top: 12px;
+  text-align: center;
 }

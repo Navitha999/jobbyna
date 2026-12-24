@@ -1,15 +1,15 @@
 .jobs-page-container {
   background-color: #000000;
   min-height: 100vh;
-  padding: 20px;
   color: #ffffff;
-  font-family: 'Roboto', sans-serif;
+  font-family: "Roboto", sans-serif;
 }
 
 .jobs-content {
   display: flex;
   max-width: 1200px;
   margin: 0 auto;
+  padding: 24px 20px;
   gap: 30px;
 }
 
@@ -21,11 +21,11 @@
 }
 
 .profile-card {
-  background-image: url('https://assets.ccbp.in/frontend/react-js/profile-bg.png');
+  background-image: url("https://assets.ccbp.in/frontend/react-js/profile-bg.png");
   background-size: cover;
   padding: 20px;
   border-radius: 15px;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .profile-img {
@@ -45,7 +45,7 @@
   font-size: 14px;
 }
 
-.separator {
+.sidebar .separator {
   border: 1px solid #475569;
   width: 100%;
   margin: 20px 0;
@@ -58,7 +58,8 @@
   background-color: #000000;
   border: 1px solid #475569;
   border-radius: 4px;
-  width: 40%;
+  width: 100%;
+  max-width: 400px;
   margin-bottom: 20px;
 }
 
@@ -87,10 +88,31 @@
 
 .jobs-list {
   padding: 0;
+  margin: 0;
   list-style-type: none;
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.no-jobs-view {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.no-jobs-view img {
+  max-width: 300px;
+  width: 100%;
+}
+
+.retry-button {
+  margin-top: 12px;
+  padding: 10px 24px;
+  background-color: #6366f1;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
 }
 
 /* Responsiveness */
@@ -98,7 +120,9 @@
   .jobs-content {
     flex-direction: column;
   }
-  .sidebar, .jobs-list-section {
+
+  .sidebar,
+  .jobs-list-section {
     width: 100%;
   }
 }
