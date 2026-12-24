@@ -1,8 +1,10 @@
 const express = require("express");
+const fs = require("fs");
 const path = require("path");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
+const initSqlJs = require("sql.js");
 require("dotenv").config();
 
 const jobsData = require("./jobsData");
@@ -24,10 +26,41 @@ app.use(
 // Secret key used to create and check login tokens
 const jwtSecret = process.env.JWT_SECRET || "MY_SECRET_TOKEN";
 
-// SQLite database file path
+// SQLite database file path (powered by sql.js - works everywhere without native C++ build errors)
 const dbPath = path.join(__dirname, "jobby.sqlite");
 let db = null;
 let lastDbError = null;
+
+// Helper: save the SQLite database file to disk
+const saveDatabase = () => {
+  if (!db) return;
+  const data = db.export();
+  fs.writeFileSync(dbPath, Buffer.from(data));
+};
+
+// Helper: run a SELECT query and get all matching rows as objects
+const queryAll = (sql, params = []) => {
+  const stmt = db.prepare(sql);
+  stmt.bind(params);
+  const rows = [];
+  while (stmt.step()) {
+    rows.push(stmt.getAsObject());
+  }
+  stmt.free();
+  return rows;
+};
+
+// Helper: run a SELECT query and get the first matching row (or null)
+const queryOne = (sql, params = []) => {
+  const rows = queryAll(sql, params);
+  return rows.length > 0 ? rows[0] : null;
+};
+
+// Helper: run INSERT / UPDATE / DELETE and save to disk
+const runQuery = (sql, params = []) => {
+  db.run(sql, params);
+  saveDatabase();
+};
 
 // Middleware: check if the user sent a valid JWT token
 const verifyToken = (req, res, next) => {
@@ -53,7 +86,7 @@ const verifyToken = (req, res, next) => {
 };
 
 // Simple health-check route so opening the backend URL in a browser shows status
-app.get("/", async (req, res) => {
+app.get("/", (req, res) => {
   if (!db) {
     return res.json({
       message: "Jobby backend is running!",
@@ -64,12 +97,12 @@ app.get("/", async (req, res) => {
   }
 
   try {
-    const row = await db.get("SELECT COUNT(*) AS count FROM jobs");
+    const row = queryOne("SELECT COUNT(*) AS count FROM jobs");
     return res.json({
       message: "Jobby backend is running!",
       dbType: "sqlite",
       database: "sqlite connected",
-      jobsCount: row.count,
+      jobsCount: row ? row.count : 0,
     });
   } catch (err) {
     return res.json({
@@ -101,7 +134,7 @@ app.post("/register", async (req, res) => {
       return res.status(500).json({ message: "Database is not connected" });
     }
 
-    const existingUser = await db.get(
+    const existingUser = queryOne(
       "SELECT id FROM users WHERE username = ?",
       [cleanUsername]
     );
@@ -112,7 +145,7 @@ app.post("/register", async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await db.run("INSERT INTO users (username, password) VALUES (?, ?)", [
+    runQuery("INSERT INTO users (username, password) VALUES (?, ?)", [
       cleanUsername,
       hashedPassword,
     ]);
@@ -138,7 +171,7 @@ app.post("/login", async (req, res) => {
       return res.status(500).json({ message: "Database is not connected" });
     }
 
-    const user = await db.get("SELECT * FROM users WHERE username = ?", [
+    const user = queryOne("SELECT * FROM users WHERE username = ?", [
       cleanUsername,
     ]);
 
@@ -182,7 +215,7 @@ const normalizeEmploymentType = (type) => {
 };
 
 // GET ALL JOBS (with optional filters)
-app.get("/jobs", verifyToken, async (req, res) => {
+app.get("/jobs", verifyToken, (req, res) => {
   try {
     if (!db) {
       return res.status(500).json({ message: "Database is not connected" });
@@ -224,7 +257,7 @@ app.get("/jobs", verifyToken, async (req, res) => {
       params.push(searchText, searchText);
     }
 
-    const jobs = await db.all(query, params);
+    const jobs = queryAll(query, params);
     return res.json(jobs);
   } catch (err) {
     console.error("Error fetching jobs:", err);
@@ -233,15 +266,13 @@ app.get("/jobs", verifyToken, async (req, res) => {
 });
 
 // GET SINGLE JOB BY ID
-app.get("/jobs/:id", verifyToken, async (req, res) => {
+app.get("/jobs/:id", verifyToken, (req, res) => {
   try {
     if (!db) {
       return res.status(500).json({ message: "Database is not connected" });
     }
 
-    const job = await db.get("SELECT * FROM jobs WHERE id = ?", [
-      req.params.id,
-    ]);
+    const job = queryOne("SELECT * FROM jobs WHERE id = ?", [req.params.id]);
 
     if (!job) {
       return res.status(404).json({ message: "Job not found" });
@@ -256,15 +287,16 @@ app.get("/jobs/:id", verifyToken, async (req, res) => {
 
 // Create SQLite tables and add sample jobs if the jobs table is empty
 const setupDatabase = async () => {
-  const sqlite3 = require("sqlite3");
-  const { open } = require("sqlite");
+  const SQL = await initSqlJs();
 
-  db = await open({
-    filename: dbPath,
-    driver: sqlite3.Database,
-  });
+  if (fs.existsSync(dbPath)) {
+    const fileBuffer = fs.readFileSync(dbPath);
+    db = new SQL.Database(fileBuffer);
+  } else {
+    db = new SQL.Database();
+  }
 
-  await db.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT UNIQUE NOT NULL,
@@ -272,7 +304,7 @@ const setupDatabase = async () => {
     )
   `);
 
-  await db.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS jobs (
       id TEXT PRIMARY KEY,
       title TEXT,
@@ -286,9 +318,9 @@ const setupDatabase = async () => {
     )
   `);
 
-  const countRow = await db.get("SELECT COUNT(*) AS count FROM jobs");
+  const countRow = queryOne("SELECT COUNT(*) AS count FROM jobs");
 
-  if (countRow.count === 0) {
+  if (!countRow || countRow.count === 0) {
     const insertSql = `
       INSERT OR IGNORE INTO jobs (
         id,
@@ -304,7 +336,7 @@ const setupDatabase = async () => {
     `;
 
     for (const job of jobsData) {
-      await db.run(insertSql, [
+      db.run(insertSql, [
         job.id,
         job.title,
         job.rating,
@@ -320,7 +352,8 @@ const setupDatabase = async () => {
     console.log(`Seeded ${jobsData.length} jobs into SQLite`);
   }
 
-  console.log("SQLite database connected");
+  saveDatabase();
+  console.log("SQLite database (sql.js) connected");
 };
 
 // Connect to SQLite and start server
