@@ -1,9 +1,13 @@
 const express = require("express");
+const path = require("path");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
-const mysql = require("mysql2/promise");
 const jwt = require("jsonwebtoken");
+const sqlite3 = require("sqlite3");
+const { open } = require("sqlite");
 require("dotenv").config();
+
+const jobsData = require("./jobsData");
 
 const app = express();
 
@@ -22,7 +26,8 @@ app.use(
 // Secret key used to create and check login tokens
 const jwtSecret = process.env.JWT_SECRET || "MY_SECRET_TOKEN";
 
-// Database pool (automatically reconnects if a connection drops)
+// SQLite database file path
+const dbPath = path.join(__dirname, "jobby.sqlite");
 let db = null;
 
 // Middleware: check if the user sent a valid JWT token
@@ -49,11 +54,27 @@ const verifyToken = (req, res, next) => {
 };
 
 // Simple health-check route so opening the backend URL in a browser shows status
-app.get("/", (req, res) => {
-  res.json({
-    message: "Jobby backend is running!",
-    database: db ? "connected" : "disconnected",
-  });
+app.get("/", async (req, res) => {
+  if (!db) {
+    return res.json({
+      message: "Jobby backend is running!",
+      database: "disconnected",
+    });
+  }
+
+  try {
+    const row = await db.get("SELECT COUNT(*) AS count FROM jobs");
+    return res.json({
+      message: "Jobby backend is running!",
+      database: "sqlite connected",
+      jobsCount: row.count,
+    });
+  } catch {
+    return res.json({
+      message: "Jobby backend is running!",
+      database: "sqlite error",
+    });
+  }
 });
 
 // REGISTER API
@@ -76,18 +97,18 @@ app.post("/register", async (req, res) => {
       return res.status(500).json({ message: "Database is not connected" });
     }
 
-    const [rows] = await db.query(
+    const existingUser = await db.get(
       "SELECT id FROM users WHERE username = ?",
       [cleanUsername]
     );
 
-    if (rows.length > 0) {
+    if (existingUser) {
       return res.status(409).json({ message: "User already exists" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await db.query("INSERT INTO users (username, password) VALUES (?, ?)", [
+    await db.run("INSERT INTO users (username, password) VALUES (?, ?)", [
       cleanUsername,
       hashedPassword,
     ]);
@@ -113,11 +134,9 @@ app.post("/login", async (req, res) => {
       return res.status(500).json({ message: "Database is not connected" });
     }
 
-    const [rows] = await db.query("SELECT * FROM users WHERE username = ?", [
+    const user = await db.get("SELECT * FROM users WHERE username = ?", [
       cleanUsername,
     ]);
-
-    const user = rows[0];
 
     if (!user) {
       return res.status(401).json({ message: "User not found" });
@@ -189,11 +208,7 @@ app.get("/jobs", verifyToken, async (req, res) => {
       const minSalary = Number(minimum_package);
 
       if (!Number.isNaN(minSalary) && minSalary > 0) {
-        query += `
-          AND (
-            CAST(SUBSTRING_INDEX(package_per_annum, ' ', 1) AS DECIMAL(10,2)) * 100000
-          ) >= ?
-        `;
+        query += " AND (CAST(package_per_annum AS REAL) * 100000) >= ?";
         params.push(minSalary);
       }
     }
@@ -205,7 +220,7 @@ app.get("/jobs", verifyToken, async (req, res) => {
       params.push(searchText, searchText);
     }
 
-    const [jobs] = await db.query(query, params);
+    const jobs = await db.all(query, params);
     return res.json(jobs);
   } catch (err) {
     console.error("Error fetching jobs:", err);
@@ -220,63 +235,94 @@ app.get("/jobs/:id", verifyToken, async (req, res) => {
       return res.status(500).json({ message: "Database is not connected" });
     }
 
-    const [rows] = await db.query("SELECT * FROM jobs WHERE id = ?", [
+    const job = await db.get("SELECT * FROM jobs WHERE id = ?", [
       req.params.id,
     ]);
 
-    if (rows.length === 0) {
+    if (!job) {
       return res.status(404).json({ message: "Job not found" });
     }
 
-    return res.json(rows[0]);
+    return res.json(job);
   } catch (err) {
     console.error("Error fetching job details:", err);
     return res.status(500).json({ message: "Error fetching job" });
   }
 });
 
-// Connect to database and start server (always start server after all routes are defined)
+// Create SQLite tables and add sample jobs if the jobs table is empty
+const setupDatabase = async () => {
+  db = await open({
+    filename: dbPath,
+    driver: sqlite3.Database,
+  });
+
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL
+    )
+  `);
+
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS jobs (
+      id TEXT PRIMARY KEY,
+      title TEXT,
+      rating INTEGER,
+      company_logo_url TEXT,
+      company_website_url TEXT,
+      location TEXT,
+      job_description TEXT,
+      employment_type TEXT,
+      package_per_annum TEXT
+    )
+  `);
+
+  const countRow = await db.get("SELECT COUNT(*) AS count FROM jobs");
+
+  if (countRow.count === 0) {
+    const insertSql = `
+      INSERT OR IGNORE INTO jobs (
+        id,
+        title,
+        rating,
+        company_logo_url,
+        company_website_url,
+        location,
+        job_description,
+        employment_type,
+        package_per_annum
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    for (const job of jobsData) {
+      await db.run(insertSql, [
+        job.id,
+        job.title,
+        job.rating,
+        job.company_logo_url,
+        job.company_website_url,
+        job.location,
+        job.job_description,
+        job.employment_type,
+        job.package_per_annum,
+      ]);
+    }
+
+    console.log(`Seeded ${jobsData.length} jobs into SQLite`);
+  }
+
+  console.log("SQLite database connected");
+};
+
+// Connect to SQLite and start server
 const startServer = async () => {
   try {
-    if (!process.env.MY_SQL_URL) {
-      console.log("MY_SQL_URL is missing in environment variables");
-    } else {
-      const pool = mysql.createPool({
-        uri: process.env.MY_SQL_URL,
-        waitForConnections: true,
-        connectionLimit: 10,
-        queueLimit: 0,
-      });
-
-      // Test connection and make sure tables exist before marking DB as connected
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS users (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          username VARCHAR(255) UNIQUE NOT NULL,
-          password VARCHAR(255) NOT NULL
-        )
-      `);
-
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS jobs (
-          id VARCHAR(255) PRIMARY KEY,
-          title VARCHAR(255),
-          rating INT,
-          company_logo_url TEXT,
-          company_website_url TEXT,
-          location VARCHAR(255),
-          job_description TEXT,
-          employment_type VARCHAR(255),
-          package_per_annum VARCHAR(255)
-        )
-      `);
-
-      db = pool;
-      console.log("Database connected");
-    }
+    await setupDatabase();
   } catch (err) {
     db = null;
-    console.error("DB connection failed:", err.code || err.message);
+    console.error("SQLite setup failed:", err.message);
   }
 
   const port = process.env.PORT || 3000;

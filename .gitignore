@@ -13,6 +13,7 @@ dist-ssr
 *.local
 .env
 backend/.env
+backend/jobby.sqlite
 
 # Editor directories and files
 .vscode/*
