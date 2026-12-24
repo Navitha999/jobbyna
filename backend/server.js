@@ -29,6 +29,7 @@ const jwtSecret = process.env.JWT_SECRET || "MY_SECRET_TOKEN";
 // SQLite database file path
 const dbPath = path.join(__dirname, "jobby.sqlite");
 let db = null;
+let lastDbError = null;
 
 // Middleware: check if the user sent a valid JWT token
 const verifyToken = (req, res, next) => {
@@ -58,7 +59,9 @@ app.get("/", async (req, res) => {
   if (!db) {
     return res.json({
       message: "Jobby backend is running!",
+      dbType: "sqlite",
       database: "disconnected",
+      error: lastDbError,
     });
   }
 
@@ -66,13 +69,16 @@ app.get("/", async (req, res) => {
     const row = await db.get("SELECT COUNT(*) AS count FROM jobs");
     return res.json({
       message: "Jobby backend is running!",
+      dbType: "sqlite",
       database: "sqlite connected",
       jobsCount: row.count,
     });
-  } catch {
+  } catch (err) {
     return res.json({
       message: "Jobby backend is running!",
+      dbType: "sqlite",
       database: "sqlite error",
+      error: err.message,
     });
   }
 });
@@ -320,9 +326,11 @@ const setupDatabase = async () => {
 const startServer = async () => {
   try {
     await setupDatabase();
+    lastDbError = null;
   } catch (err) {
     db = null;
-    console.error("SQLite setup failed:", err.message);
+    lastDbError = err.message || String(err);
+    console.error("SQLite setup failed:", lastDbError);
   }
 
   const port = process.env.PORT || 3000;
