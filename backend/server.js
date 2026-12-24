@@ -350,6 +350,14 @@ const setupDatabase = async () => {
     }
 
     console.log(`Seeded ${jobsData.length} jobs into SQLite`);
+  } else {
+    // Also update existing jobs if their company website URL is still empty
+    for (const job of jobsData) {
+      db.run(
+        "UPDATE jobs SET company_website_url = ? WHERE id = ? AND (company_website_url IS NULL OR company_website_url = '')",
+        [job.company_website_url, job.id]
+      );
+    }
   }
 
   saveDatabase();
